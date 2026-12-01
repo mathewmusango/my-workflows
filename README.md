@@ -26,6 +26,8 @@ Consumers own the trigger: the leaves are all [`on: workflow_call`](https://docs
 | `security-npm-audit.yml` | every run | `audit` — `npm audit` over `package-lock.json` | — |
 | `security-dependency-review.yml` | pull requests | `dependency-review` | — |
 | `security-image.yml` | a given `image-ref` | `image` — Trivy, HIGH/CRITICAL | `image-ref`\*, `severity`, `ignore-unfixed`, `exit-code` |
+| `security-kubesec.yml` | every run, a `manifests-dir` | `kubesec` — Kubernetes pod hardening, SARIF | `manifests-dir` |
+| `security-iam-policy.yml` | every run | `iam-policy` — AWS Access Analyzer on a Terraform plan | `role-arn`\*, `region`\*, `template-path`\*, `actions`, `resources`, `reference-policy`, `reference-policy-type` |
 | `tests-vitest.yml` | a given `working-directory` | `vitest` (typecheck optional) | `working-directory`, `node-version`, `typecheck`, `ignore-scripts` |
 | `release-image-ghcr.yml` | a tag | builds, scans, then pushes to GHCR | `context`, `dockerfile`, `latest`, `severity` |
 | `release-github.yml` | a tag | the GitHub Release | `tag`, `generate-notes` |

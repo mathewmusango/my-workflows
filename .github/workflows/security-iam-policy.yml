@@ -1,0 +1,91 @@
+name: "security/iam-policy"
+
+# Validate the IAM policies in a Terraform plan with AWS IAM Access Analyzer. The
+# template-path is a plan in JSON (`terraform plan -out` then `terraform show -json`), and
+# the role must allow access-analyzer:ValidatePolicy, CheckNoPublicAccess,
+# CheckNoNewAccess and CheckAccessNotGranted. The caller owns the trigger.
+
+on:
+  workflow_call:
+    inputs:
+      role-arn:
+        description: The AWS role GitHub Actions assumes over OIDC, with access-analyzer permissions
+        type: string
+        required: true
+      region:
+        description: The AWS region to validate against
+        type: string
+        required: true
+      template-path:
+        description: A Terraform plan in JSON (terraform show -json), not a .tf file
+        type: string
+        required: true
+      actions:
+        description: Comma-separated actions for CHECK_ACCESS_NOT_GRANTED
+        type: string
+        required: false
+        default: ""
+      resources:
+        description: Comma-separated resource ARNs for CHECK_ACCESS_NOT_GRANTED
+        type: string
+        required: false
+        default: ""
+      reference-policy:
+        description: The reference policy for CHECK_NO_NEW_ACCESS (path or secret)
+        type: string
+        required: false
+        default: ""
+      reference-policy-type:
+        description: The policy type of the reference policy
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: iam-policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
+        with:
+          role-to-assume: ${{ inputs.role-arn }}
+          aws-region: ${{ inputs.region }}
+      - name: ValidatePolicy
+        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        with:
+          policy-check-type: "VALIDATE_POLICY"
+          template-path: ${{ inputs.template-path }}
+          region: ${{ inputs.region }}
+      - name: CheckNoPublicAccess
+        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        with:
+          policy-check-type: "CHECK_NO_PUBLIC_ACCESS"
+          template-path: ${{ inputs.template-path }}
+          region: ${{ inputs.region }}
+      - name: CheckNoNewAccess
+        if: ${{ inputs.reference-policy != '' }}
+        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        with:
+          policy-check-type: "CHECK_NO_NEW_ACCESS"
+          template-path: ${{ inputs.template-path }}
+          reference-policy: ${{ inputs.reference-policy }}
+          reference-policy-type: ${{ inputs.reference-policy-type }}
+          region: ${{ inputs.region }}
+      - name: CheckAccessNotGranted
+        if: ${{ inputs.actions != '' || inputs.resources != '' }}
+        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        with:
+          policy-check-type: "CHECK_ACCESS_NOT_GRANTED"
+          template-path: ${{ inputs.template-path }}
+          actions: ${{ inputs.actions }}
+          resources: ${{ inputs.resources }}
+          region: ${{ inputs.region }}
