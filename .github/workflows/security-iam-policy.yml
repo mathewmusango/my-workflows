@@ -1,9 +1,10 @@
 name: "security/iam-policy"
 
-# Validate the IAM policies in a Terraform plan with AWS IAM Access Analyzer. The
-# template-path is a plan in JSON (`terraform plan -out` then `terraform show -json`), and
-# the role must allow access-analyzer:ValidatePolicy, CheckNoPublicAccess,
-# CheckNoNewAccess and CheckAccessNotGranted. The caller owns the trigger.
+# Validate the IAM policies in a Terraform plan with AWS IAM Access Analyzer. Give it a
+# plan path directly, or an uploaded artifact holding one: the caller generates the plan
+# (it owns its backend and vars), this leaf validates it. The role must allow
+# access-analyzer:ValidatePolicy, CheckNoPublicAccess, CheckNoNewAccess and
+# CheckAccessNotGranted. The caller owns the trigger.
 
 on:
   workflow_call:
@@ -17,9 +18,20 @@ on:
         type: string
         required: true
       template-path:
-        description: A Terraform plan in JSON (terraform show -json), not a .tf file
+        description: A Terraform plan in JSON (terraform show -json); leave empty to use artifact-name
         type: string
-        required: true
+        required: false
+        default: ""
+      artifact-name:
+        description: The uploaded artifact holding the plan JSON (used when template-path is empty)
+        type: string
+        required: false
+        default: ""
+      artifact-file:
+        description: The plan JSON path inside artifact-name
+        type: string
+        required: false
+        default: ""
       actions:
         description: Comma-separated actions for CHECK_ACCESS_NOT_GRANTED
         type: string
@@ -54,6 +66,17 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Download the plan
+        if: ${{ inputs.artifact-name != '' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: iam-plan
+      - name: A plan to validate
+        if: ${{ inputs.artifact-name == '' && inputs.template-path == '' }}
+        run: |
+          echo "::error::give template-path or artifact-name" >&2
+          exit 1
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
         with:
@@ -63,20 +86,20 @@ jobs:
         uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
         with:
           policy-check-type: "VALIDATE_POLICY"
-          template-path: ${{ inputs.template-path }}
+          template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}
           region: ${{ inputs.region }}
       - name: CheckNoPublicAccess
         uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
         with:
           policy-check-type: "CHECK_NO_PUBLIC_ACCESS"
-          template-path: ${{ inputs.template-path }}
+          template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}
           region: ${{ inputs.region }}
       - name: CheckNoNewAccess
         if: ${{ inputs.reference-policy != '' }}
         uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
         with:
           policy-check-type: "CHECK_NO_NEW_ACCESS"
-          template-path: ${{ inputs.template-path }}
+          template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}
           reference-policy: ${{ inputs.reference-policy }}
           reference-policy-type: ${{ inputs.reference-policy-type }}
           region: ${{ inputs.region }}
@@ -85,7 +108,7 @@ jobs:
         uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
         with:
           policy-check-type: "CHECK_ACCESS_NOT_GRANTED"
-          template-path: ${{ inputs.template-path }}
+          template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}
           actions: ${{ inputs.actions }}
           resources: ${{ inputs.resources }}
           region: ${{ inputs.region }}
