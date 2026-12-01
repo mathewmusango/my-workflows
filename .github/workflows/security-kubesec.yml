@@ -60,16 +60,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Kubesec
-        uses: controlplaneio/kubesec-action@43d0ddff5ffee89a6bb9f29b64cd865411137b14
-        with:
-          input: ${{ matrix.entry.path }}
-          format: template
-          template: /templates/sarif.tpl
-          output: kubesec.sarif
-          exit-code: "0"
+        env:
+          ENTRY: ${{ matrix.entry.path }}
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspace" \
+            docker.io/kubesec/kubesec@sha256:6735b7f3d1c8b3abde5c6e49d260759e90693a70d699f9d44bec9ef4ccc8b995 scan \
+            --format template --template /templates/sarif.tpl --exit-code 0 \
+            "/workspace/$ENTRY" > kubesec.sarif
+      - name: Count the SARIF runs
+        id: sarif
+        run: |
+          echo "runs=$(python3 -c 'import json; print(len(json.load(open("kubesec.sarif"))["runs"]))')" >> "$GITHUB_OUTPUT"
       # A pull request from a fork cannot write security events, so only its scan runs.
       - name: Upload the findings
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && steps.sarif.outputs.runs != '0' }}
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           sarif_file: kubesec.sarif
