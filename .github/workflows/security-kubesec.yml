@@ -64,7 +64,7 @@ jobs:
         with:
           input: ${{ matrix.entry.path }}
           format: template
-          template: template/sarif.tpl
+          template: /templates/sarif.tpl
           output: kubesec.sarif
           exit-code: "0"
       # A pull request from a fork cannot write security events, so only its scan runs.
