@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download the plan
         if: ${{ inputs.artifact-name != '' }}
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
         with:
           name: ${{ inputs.artifact-name }}
           path: iam-plan
@@ -83,20 +83,20 @@ jobs:
           role-to-assume: ${{ inputs.role-arn }}
           aws-region: ${{ inputs.region }}
       - name: ValidatePolicy
-        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        uses: aws-actions/terraform-aws-iam-policy-validator@1cd3c484b95b6c3d9e42ca1797d89ae74eb29ede # v1.0.3
         with:
           policy-check-type: "VALIDATE_POLICY"
           template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}
           region: ${{ inputs.region }}
       - name: CheckNoPublicAccess
-        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        uses: aws-actions/terraform-aws-iam-policy-validator@1cd3c484b95b6c3d9e42ca1797d89ae74eb29ede # v1.0.3
         with:
           policy-check-type: "CHECK_NO_PUBLIC_ACCESS"
           template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}
           region: ${{ inputs.region }}
       - name: CheckNoNewAccess
         if: ${{ inputs.reference-policy != '' }}
-        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        uses: aws-actions/terraform-aws-iam-policy-validator@1cd3c484b95b6c3d9e42ca1797d89ae74eb29ede # v1.0.3
         with:
           policy-check-type: "CHECK_NO_NEW_ACCESS"
           template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}
@@ -105,7 +105,7 @@ jobs:
           region: ${{ inputs.region }}
       - name: CheckAccessNotGranted
         if: ${{ inputs.actions != '' || inputs.resources != '' }}
-        uses: aws-actions/terraform-aws-iam-policy-validator@26797c40250bf1ee50af8996a2475b9b5a8b8927 # v1.0.2
+        uses: aws-actions/terraform-aws-iam-policy-validator@1cd3c484b95b6c3d9e42ca1797d89ae74eb29ede # v1.0.3
         with:
           policy-check-type: "CHECK_ACCESS_NOT_GRANTED"
           template-path: ${{ inputs.artifact-name != '' && format('iam-plan/{0}', inputs.artifact-file) || inputs.template-path }}

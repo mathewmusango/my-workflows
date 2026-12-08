@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Checkov
-        uses: bridgecrewio/checkov-action@db08ff1b79b9dd4f867e4326eb31be5d7000023a # v12
+        uses: bridgecrewio/checkov-action@dc58958de0a8b78ceae61a51e65f90e205aed439 # v12
         with:
           framework: terraform
           quiet: true
