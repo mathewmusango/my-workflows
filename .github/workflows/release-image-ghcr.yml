@@ -14,7 +14,7 @@ on:
         type: string
         default: Dockerfile
       latest:
-        description: Also tag `latest`
+        description: Also tag the floating `latest` (suffixed for a role, e.g. `latest-web`)
         required: false
         type: boolean
         default: true
@@ -86,6 +86,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           flavor: |
             suffix=${{ inputs.tag_suffix }}
+            latest=false
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern=v{{version}}
