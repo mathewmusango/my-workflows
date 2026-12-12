@@ -33,11 +33,6 @@ on:
         required: false
         type: string
         default: ""
-      ref:
-        description: Git ref to build; defaults to the ref that triggered the caller
-        required: false
-        type: string
-        default: ""
       version:
         description: Image tag to publish, without the leading v, when the ref is not a semver tag
         required: false
@@ -66,7 +61,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.ref }}
           persist-credentials: false
       - name: Check the build inputs
         env:
