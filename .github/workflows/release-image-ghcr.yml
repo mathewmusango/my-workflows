@@ -13,8 +13,12 @@ on:
         required: false
         type: string
         default: Dockerfile
+      image:
+        description: Image to push, without a tag (ghcr.io/owner/repo or ghcr.io/owner/repo/role)
+        required: true
+        type: string
       latest:
-        description: Also tag the floating `latest` (suffixed for a role, e.g. `latest-web`)
+        description: Also tag the floating `latest`
         required: false
         type: boolean
         default: true
@@ -25,11 +29,6 @@ on:
         default: "HIGH,CRITICAL"
       target:
         description: Dockerfile target to build; empty builds the file's default target
-        required: false
-        type: string
-        default: ""
-      tag_suffix:
-        description: Appended to every tag, e.g. -gateway
         required: false
         type: string
         default: ""
@@ -66,20 +65,27 @@ jobs:
         env:
           CONTEXT: ${{ inputs.context }}
           DOCKERFILE: ${{ inputs.dockerfile }}
+          IMAGE: ${{ inputs.image }}
         run: |
           set -euo pipefail
           if [ ! -f "${CONTEXT%/}/${DOCKERFILE}" ]; then
             echo "::error::${CONTEXT%/}/${DOCKERFILE} does not exist"
             exit 1
           fi
+          if [ "$IMAGE" != "${IMAGE,,}" ]; then
+            echo "::error::$IMAGE must be lowercase: ghcr.io rejects uppercase in an image path"
+            exit 1
+          fi
+          case "$IMAGE" in
+            *:*) echo "::error::$IMAGE must not carry a tag; this workflow owns the tags"; exit 1 ;;
+          esac
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Tags
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ inputs.image }}
           flavor: |
-            suffix=${{ inputs.tag_suffix }}
             latest=false
           tags: |
             type=semver,pattern={{version}}
